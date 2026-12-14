@@ -14,10 +14,6 @@ from weather_api import fetch_weather_from_api
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """
-    Инициализирует базу данных при старте сервера
-    """
-
     await init_db()
     print("База данных готова к работе!")
     yield
@@ -28,10 +24,6 @@ app = FastAPI(title="Асинхронный Метеосервис", lifespan=li
 
 @app.post("/weather/{city}")
 async def check_and_save_weather(city: str):
-    """
-    Узнает погоду в городе через OpenWeatherMap и сохраняет результат в БД
-    """
-
     weather = await fetch_weather_from_api(city)
 
     if not weather:
@@ -57,20 +49,12 @@ async def check_and_save_weather(city: str):
 
 @app.get("/history")
 async def read_history():
-    """
-    Возвращает всю историю сохраненных запросов из базы данных
-    """
-
     records = await get_weather_history()
     return {"total": len(records), "history": records}
 
 
 @app.delete("/history/{city}")
 async def clear_city_history(city: str):
-    """
-    Удаляет из базы все записи по конкретному городу
-    """
-
     deleted_count = await delete_city_history(city)
 
     if deleted_count == 0:
@@ -86,19 +70,40 @@ async def clear_city_history(city: str):
 
 @app.get("/analytics")
 async def get_analytics():
-    """
-    Возвращает общую статистику по всем сохраненным городам
-    """
-
     records = await get_weather_history()
     return calculate_general_stats(records)
 
 
 @app.get("/analytics/{city}")
 async def get_city_analytics(city: str):
-    """
-    Возвращает статистику и совет по одежде для конкретного города
-    """
-
     records = await get_weather_history()
     return get_city_summary(records, city)
+
+
+@app.post("/webhook/weather")
+async def weather_webhook(payload: dict):
+    required_fields: list = [
+        "city",
+        "temperature",
+        "description",
+        "wind_speed"
+    ]
+
+    for field in required_fields:
+        if field not in payload:
+            raise HTTPException(
+                status_code=400,
+                detail="в данных нет нужных полей"
+            )
+
+    await save_weather_to_db(
+        payload["city"],
+        payload["temperature"],
+        payload["description"],
+        payload["wind_speed"],
+    )
+
+    return {
+        "status": 200,
+        "city": payload["city"]
+    }

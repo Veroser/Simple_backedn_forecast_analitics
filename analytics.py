@@ -1,41 +1,54 @@
 def calculate_general_stats(records: list) -> dict:
-    """
-    Считает общую статистику по всем записям из базы данных.
-    На вход получает список словарей формата:
-    [{"id": 1, "city": "Иркутск", "temperature": -5.2, "description": "снег", "wind_speed": 3.1, ...}, ...]
+    if not records:
+        return {"message": "Нет данных для анализа"}
 
-    TODO для учеников:
-    1. Если список records пустой, верните словарь: {"message": "Нет данных для анализа"}
-    2. Посчитайте среднюю температуру по всем записям (округлите до 1 знака через round()).
-    3. Найдите самую теплую запись (используйте max() и параметр key=lambda x: x["temperature"]).
-    4. Найдите самую холодную запись (через min()).
-    5. Найдите запись с самым сильным ветром (по ключу "wind_speed").
-    6. Верните словарь с результатами:
-       {
-           "total_records": количество записей,
-           "avg_temperature": средняя температура,
-           "hottest": {"city": ..., "temperature": ...},
-           "coldest": {"city": ..., "temperature": ...},
-           "windiest": {"city": ..., "wind_speed": ...}
-       }
-    """
+    temperatures = [record["temperature"] for record in records]
+    hottest = max(records, key=lambda record: record["temperature"])
+    coldest = min(records, key=lambda record: record["temperature"])
+    windiest = max(records, key=lambda record: record["wind_speed"])
 
-    return {}
+    return {
+        "total_records": len(records),
+        "avg_temperature": round(sum(temperatures) / len(temperatures), 1),
+        "hottest": {
+            "city": hottest["city"],
+            "temperature": hottest["temperature"]
+        },
+        "coldest": {
+            "city": coldest["city"],
+            "temperature": coldest["temperature"]
+        },
+        "windiest": {
+            "city": windiest["city"],
+            "wind_speed": windiest["wind_speed"]
+        }
+    }
 
 
 def get_city_summary(records: list, city: str) -> dict:
-    """
-    Считает статистику только для одного конкретного города и дает совет по одежде.
+    city_records = [
+        record for record in records
+        if record["city"].lower() == city.lower()
+    ]
 
-    TODO для учеников:
-    1. Отфильтруйте список records, оставив только записи, где record["city"].lower() == city.lower().
-    2. Если таких записей нет, верните {"message": f"Нет данных по городу {city}"}.
-    3. Посчитайте среднюю, минимальную и максимальную температуру для этого города.
-    4. Напишите простое условие для рекомендации (advice) на основе средней температуры:
-       - ниже 0: "Одевайтесь тепло, на улице мороз!"
-       - от 0 до 15: "Прохладно, лучше взять куртку."
-       - выше 15: "Тепло, можно идти налегке."
-    5. Верните словарь со статистикой и рекомендацией.
-    """
+    if not city_records:
+        return {"message": f"Нет данных по городу {city}"}
 
-    return {}
+    temperatures = [record["temperature"] for record in city_records]
+    avg_temperature = round(sum(temperatures) / len(temperatures), 1)
+
+    if avg_temperature < 0:
+        advice = "Одевайтесь тепло, на улице мороз!"
+    elif avg_temperature <= 15:
+        advice = "Прохладно, лучше взять куртку."
+    else:
+        advice = "Тепло, можно идти налегке."
+
+    return {
+        "city": city_records[0]["city"],
+        "checks_count": len(city_records),
+        "avg_temperature": avg_temperature,
+        "min_temperature": min(temperatures),
+        "max_temperature": max(temperatures),
+        "advice": advice
+    }

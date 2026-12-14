@@ -28,43 +28,38 @@ async def save_weather_to_db(
     description: str,
     wind: float
 ):
-    """
-    Сохраняет новую запись о погоде в таблицу weather_history.
-    TODO для учеников:
-    1. Откройте соединение с DB_NAME через async with aiosqlite.connect(...)
-    2. Выполните SQL-запрос:
-       INSERT INTO weather_history (city, temperature, description, wind_speed) VALUES (?, ?, ?, ?)
-    3. Сохраните изменения: await db.commit()
-    """
-
-    pass
+    async with aiosqlite.connect(DB_NAME) as db:
+        await db.execute(
+            "INSERT INTO weather_history (city, temperature, description, wind_speed) VALUES (?, ?, ?, ?)",
+            (city, temp, description, wind)
+        )
+        await db.commit()
 
 
 async def get_weather_history() -> list:
-    """
-    Возвращает всю историю запросов погоды из БД (от новых к старым).
-    TODO для учеников:
-    1. Откройте соединение с базой данных.
-    2. Выполните запрос:
-       SELECT id, city, temperature, description, wind_speed, created_at
-       FROM weather_history ORDER BY id DESC
-    3. Получите все строки через await cursor.fetchall()
-    4. Преобразуйте строки в список словарей с ключами:
-       id, city, temperature, description, wind_speed, created_at
-    """
-
-    return []
+    async with aiosqlite.connect(DB_NAME) as db:
+        async with db.execute(
+                "SELECT id, city, temperature, description, wind_speed, created_at "
+                "FROM weather_history ORDER BY id DESC") as cursor:
+            rows = await cursor.fetchall()
+        return [
+            {
+                "id": row[0],
+                "city": row[1],
+                "temperature": row[2],
+                "description": row[3],
+                "wind_speed": row[4],
+                "created_at": row[5],
+            }
+            for row in rows
+        ]
 
 
 async def delete_city_history(city: str) -> int:
-    """
-    Удаляет все записи для указанного города и возвращает количество удаленных строк.
-    TODO для учеников:
-    1. Откройте соединение с базой данных.
-    2. Выполните запрос:
-       DELETE FROM weather_history WHERE LOWER(city) = LOWER(?)
-    3. Сохраните изменения (commit).
-    4. Верните cursor.rowcount
-    """
-
-    return 0
+    async with aiosqlite.connect(DB_NAME) as db:
+        cursor = await db.execute(
+            "DELETE FROM weather_history WHERE LOWER(city) = LOWER(?)",
+            (city,)
+        )
+        await db.commit()
+        return cursor.rowcount
